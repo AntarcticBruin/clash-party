@@ -19,7 +19,13 @@ import {
   initCoreWatcher
 } from './core/manager'
 import { createTray } from './resolve/tray'
-import { init, initBasic, safeShowErrorBox, startSubStoreServices } from './utils/init'
+import {
+  init,
+  initBasic,
+  safeShowErrorBox,
+  showErrorBoxAsync,
+  startSubStoreServices
+} from './utils/init'
 import { initShortcut } from './resolve/shortcut'
 import { initProfileUpdater } from './core/profileUpdater'
 import { startMonitor } from './resolve/trafficMonitor'
@@ -163,10 +169,10 @@ function queueLaunchTarget(target: LaunchTarget): void {
         await rendererReady
         window.webContents.send('openPluginFile', payload)
       } catch (e) {
-        safeShowErrorBox('plugins.previewFailed', `${e}`)
+        showErrorBoxAsync('plugins.previewFailed', `${e}`)
       }
     })
-    .catch((e) => safeShowErrorBox('common.error.default', `${e}`))
+    .catch((e) => showErrorBoxAsync('common.error.default', `${e}`))
 }
 
 interface RendererFirstContentWaiter {
@@ -348,8 +354,8 @@ app
       try {
         initCoreWatcher()
         const startPromises = await startCoreForStartup()
-        if (startPromises.length > 0) {
-          startPromises[0].then(async () => {
+        void Promise.allSettled(startPromises)
+          .then(async () => {
             await Promise.allSettled([
               initProfileUpdater().catch((e) =>
                 mainLogger.warn('Failed to init profile updater', e)
@@ -362,10 +368,10 @@ app
               )
             ])
           })
-        }
+          .catch((e) => mainLogger.warn('Failed post-core startup tasks', e))
         coreStarted = true
       } catch (e) {
-        safeShowErrorBox('mihomo.error.coreStartFailed', `${e}`)
+        showErrorBoxAsync('mihomo.error.coreStartFailed', `${e}`)
       } finally {
         // 安全检查通过后，即使自动启动失败，也允许用户手动重试。
         completeCoreInitialization(true)

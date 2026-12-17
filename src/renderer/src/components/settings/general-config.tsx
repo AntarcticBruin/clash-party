@@ -25,6 +25,7 @@ import {
   importThemes,
   relaunchApp,
   readImageFileDataURL,
+  recreateFloatingWindow,
   resolveThemes,
   showFloatingWindow,
   showTrayIcon,
@@ -82,6 +83,7 @@ const GeneralConfig: React.FC = () => {
     disableTray = false,
     swapTrayClick = false,
     disableTrayIconColor = false,
+    trayTrafficFontSize = 'small',
     trayTrafficTextColor = 'auto',
     customTrayIcon = '',
     customTrayIcons = {},
@@ -272,7 +274,8 @@ const GeneralConfig: React.FC = () => {
             selectedKeys={[language]}
             aria-label={t('settings.language')}
             onSelectionChange={async (v) => {
-              const newLang = Array.from(v)[0] as 'zh-CN' | 'zh-TW' | 'en-US' | 'ru-RU' | 'fa-IR'
+              const newLang = Array.from(v)[0] as
+                'zh-CN' | 'zh-TW' | 'en-US' | 'ru-RU' | 'fa-IR' | 'ar-SA'
               await patchAppConfig({ language: newLang })
               i18n.changeLanguage(newLang)
             }}
@@ -282,6 +285,7 @@ const GeneralConfig: React.FC = () => {
             <SelectItem key="zh-TW">繁體中文 (台灣)</SelectItem>
             <SelectItem key="ru-RU">Русский</SelectItem>
             <SelectItem key="fa-IR">فارسی</SelectItem>
+            <SelectItem key="ar-SA">العربية</SelectItem>
           </Select>
         </SettingItem>
         <SettingItem title={t('settings.autoStart')} divider>
@@ -450,10 +454,7 @@ const GeneralConfig: React.FC = () => {
                   isSelected={floatingWindowCompatMode}
                   onValueChange={async (v) => {
                     await patchAppConfig({ floatingWindowCompatMode: v })
-                    closeFloatingWindow()
-                    setTimeout(() => {
-                      showFloatingWindow()
-                    }, 100)
+                    recreateFloatingWindow()
                   }}
                 />
                 <Tooltip content={t('settings.floatingWindowCompatModeTooltip')}>
@@ -505,6 +506,24 @@ const GeneralConfig: React.FC = () => {
                 }}
               />
             </SettingItem>
+            {platform === 'darwin' && showTraffic && (
+              <SettingItem title={t('settings.trayTrafficFontSize')} divider>
+                <Tabs
+                  size="sm"
+                  color="primary"
+                  selectedKey={trayTrafficFontSize}
+                  onSelectionChange={(key) => {
+                    void patchAppConfig({
+                      trayTrafficFontSize: key as 'small' | 'medium' | 'large'
+                    })
+                  }}
+                >
+                  <Tab key="small" title={t('settings.trayTrafficFontSizeSmall')} />
+                  <Tab key="medium" title={t('settings.trayTrafficFontSizeMedium')} />
+                  <Tab key="large" title={t('settings.trayTrafficFontSizeLarge')} />
+                </Tabs>
+              </SettingItem>
+            )}
             {platform === 'darwin' && showTraffic && (
               <SettingItem title={t('settings.trayTrafficTextColor')} divider>
                 <Tabs

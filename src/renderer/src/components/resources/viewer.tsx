@@ -8,8 +8,9 @@ import {
 } from '@renderer/components/ui'
 import React, { useEffect, useState, useMemo } from 'react'
 import { getFileStr, setFileStr, convertMrsRuleset, getRuntimeConfig } from '@renderer/utils/ipc'
-import { dump, load } from 'js-yaml'
+import { stringify } from 'yaml'
 import { useTranslation } from 'react-i18next'
+import { parseYaml } from '../../../../shared/yaml'
 import { BaseEditor } from '../base/base-editor'
 type Language = 'yaml' | 'javascript' | 'css' | 'json' | 'text'
 
@@ -64,19 +65,19 @@ const Viewer: React.FC<Props> = (props) => {
           fileContent = await getFileStr(path)
         }
         try {
-          const parsedYaml = load(fileContent) as Record<
+          const parsedYaml = parseYaml(fileContent) as Record<
             string,
             Record<string, { payload: unknown }>
           >
           if (privderType === 'proxy-providers') {
             setCurrData(
-              dump({
+              stringify({
                 proxies: parsedYaml[privderType][title].payload
               })
             )
           } else {
             setCurrData(
-              dump({
+              stringify({
                 rules: parsedYaml[privderType][title].payload
               })
             )

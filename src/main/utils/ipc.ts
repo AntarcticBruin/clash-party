@@ -44,7 +44,7 @@ import {
   getProfileImportInfo,
   getFileStr,
   setFileStr,
-  setProfileStr,
+  saveProfileStr,
   updateProfileItem,
   setProfileConfig,
   getOverrideConfig,
@@ -67,11 +67,14 @@ import {
   subStorePort
 } from '../resolve/server'
 import {
+  shouldUseSubStoreNativeView,
+  showSubStoreView,
+  hideSubStoreView
+} from '../resolve/substoreView'
+import {
   quitWithoutCore,
   restartCore,
-  checkTunPermissions,
   grantTunPermissions,
-  manualGrantCorePermition,
   checkAdminPrivileges,
   restartAsAdmin,
   checkMihomoCorePermissions,
@@ -126,7 +129,12 @@ import {
 import { subStoreCollections, subStoreSubs } from '../core/subStoreApi'
 import { exportGistAgeSecretKey, generateGistAgeKeyPair, getGistUrl } from '../resolve/gistApi'
 import { startMonitor } from '../resolve/trafficMonitor'
-import { closeFloatingWindow, showContextMenu, showFloatingWindow } from '../resolve/floatingWindow'
+import {
+  closeFloatingWindow,
+  recreateFloatingWindow,
+  showContextMenu,
+  showFloatingWindow
+} from '../resolve/floatingWindow'
 import { addProfileUpdater, removeProfileUpdater } from '../core/profileUpdater'
 import {
   previewPlugin,
@@ -310,7 +318,8 @@ const asyncHandlers: Record<string, AsyncFn> = {
   getProfileItem,
   getProfileStr,
   getProfileImportInfo,
-  setProfileStr,
+  // 渲染进程的写入都是用户手动改的内容，写入前先校验
+  setProfileStr: saveProfileStr,
   addProfileItem,
   removeProfileItem,
   updateProfileItem,
@@ -361,9 +370,7 @@ const asyncHandlers: Record<string, AsyncFn> = {
   quitWithoutCore,
   // System
   triggerSysProxy,
-  checkTunPermissions,
   grantTunPermissions,
-  manualGrantCorePermition,
   checkAdminPrivileges,
   restartAsAdmin,
   checkMihomoCorePermissions,
@@ -397,6 +404,8 @@ const asyncHandlers: Record<string, AsyncFn> = {
   downloadSubStore,
   subStoreSubs,
   subStoreCollections,
+  shouldUseSubStoreNativeView,
+  showSubStoreView,
   // Theme
   resolveThemes,
   fetchThemes,
@@ -412,6 +421,7 @@ const asyncHandlers: Record<string, AsyncFn> = {
   // Floating Window
   showFloatingWindow,
   closeFloatingWindow,
+  recreateFloatingWindow,
   showContextMenu,
   // Plugin
   getPluginConfig,
@@ -445,6 +455,7 @@ const syncHandlers: Record<string, SyncFn> = {
   platform: () => process.platform,
   subStorePort: () => subStorePort,
   subStoreFrontendPort: () => subStoreFrontendPort,
+  hideSubStoreView,
   updateTrayIconImmediate,
   showMainWindow,
   closeMainWindow,

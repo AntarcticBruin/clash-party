@@ -323,6 +323,8 @@ interface IAppConfig {
   pauseSSID?: string[]
   disableDnsOnPauseSSID?: boolean
   controlDnsBeforePause?: boolean
+  // 当前的直连模式是否由 pauseSSID 设置，离开这些网络时据此恢复规则模式（重启后也有效）
+  pausedBySSID?: boolean
   ssidProfileMap?: Record<string, string>
   ssidProfileRestore?: boolean
   mihomoCoreCardStatus?: CardStatus
@@ -386,7 +388,7 @@ interface IAppConfig {
   delayTestUrl?: string
   delayTestTimeout?: number
   networkLatencyTargets?: INetworkLatencyTarget[]
-  networkIPProvider?: 'ip.sb' | 'ipwho.is' | 'ipapi.is' | 'internetdata'
+  networkIPProvider?: 'ip.sb' | 'ipwho.is' | 'ipapi.is' | 'internetdata' | 'ip2location'
   networkInfoCardOrder?: NetworkInfoCardKey[]
   subscriptionTimeout?: number
   yamlMaxAliasCount?: number
@@ -396,6 +398,7 @@ interface IAppConfig {
   controlSniff?: boolean
   useDockIcon?: boolean
   showTraffic?: boolean
+  trayTrafficFontSize?: 'small' | 'medium' | 'large'
   trayTrafficTextColor?: 'auto' | 'white' | 'black'
   disableTrayIconColor?: boolean
   customTrayIcon?: string
@@ -421,7 +424,7 @@ interface IAppConfig {
   restartAppShortcut?: string
   quitWithoutCoreShortcut?: string
   copyEnvShortcut?: string
-  language?: 'zh-CN' | 'zh-TW' | 'en-US' | 'ru-RU' | 'fa-IR'
+  language?: 'zh-CN' | 'zh-TW' | 'en-US' | 'ru-RU' | 'fa-IR' | 'ar-SA'
   triggerMainWindowBehavior?: 'show' | 'toggle'
   showMixedPort?: number
   enableMixedPort?: boolean

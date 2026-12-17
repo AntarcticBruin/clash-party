@@ -102,9 +102,7 @@ const validInvokeChannels = [
   'quitWithoutCore',
   // System
   'triggerSysProxy',
-  'checkTunPermissions',
   'grantTunPermissions',
-  'manualGrantCorePermition',
   'checkAdminPrivileges',
   'restartAsAdmin',
   'checkMihomoCorePermissions',
@@ -144,6 +142,9 @@ const validInvokeChannels = [
   'subStoreFrontendPort',
   'subStoreSubs',
   'subStoreCollections',
+  'shouldUseSubStoreNativeView',
+  'showSubStoreView',
+  'hideSubStoreView',
   // Theme
   'resolveThemes',
   'fetchThemes',
@@ -163,6 +164,7 @@ const validInvokeChannels = [
   'triggerMainWindow',
   'showFloatingWindow',
   'closeFloatingWindow',
+  'recreateFloatingWindow',
   'showContextMenu',
   'setTitleBarOverlay',
   'setAlwaysOnTop',
