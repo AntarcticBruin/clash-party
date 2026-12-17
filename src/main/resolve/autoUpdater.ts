@@ -12,9 +12,13 @@ import { appLogger } from '../utils/logger'
 import { dataDir, exeDir, exePath, isPortable, resourcesFilesDir } from '../utils/dirs'
 import { getAppConfig, getControledMihomoConfig } from '../config'
 import { DEFAULT_MIHOMO_PORTS } from '../../shared/appConfig'
+import updateSource from '../../shared/update-source.json'
 import { checkAdminPrivileges } from '../core/manager'
 import { parse } from '../utils/yaml'
 import * as chromeRequest from '../utils/chromeRequest'
+
+const RELEASES_URL = `https://github.com/${updateSource.repository}/releases`
+const LATEST_MANIFEST_URL = `${RELEASES_URL}/latest/download/latest.yml`
 
 const GITHUB_PROXIES = [
   'https://gh-proxy.org',
@@ -49,6 +53,8 @@ async function tryDownload(
   for (const url of urls) {
     try {
       const res = await chromeRequest.get(url, options)
+      // 首次发布前 GitHub 没有更新清单。代理返回的 404 仍应继续重试。
+      if (url === LATEST_MANIFEST_URL && res.status === 404) return res
       // 代理源限流/失效时会以 200 以外的状态返回错误页，必须当作失败才能继续尝试下一个源
       if (res.status < 200 || res.status >= 300) {
         throw new Error(`Request failed with status ${res.status}: ${url}`)
@@ -77,7 +83,7 @@ async function getGitHubAssetSha256(
 ): Promise<string> {
   const releaseTag = encodeURIComponent(`v${version}`)
   const res = await chromeRequest.get<GitHubRelease>(
-    `https://api.github.com/repos/mihomo-party-org/mihomo-party/releases/tags/${releaseTag}`,
+    `https://api.github.com/repos/${updateSource.repository}/releases/tags/${releaseTag}`,
     {
       headers: {
         Accept: 'application/vnd.github+json',
@@ -99,13 +105,12 @@ async function getGitHubAssetSha256(
 export async function checkUpdate(): Promise<IAppVersion | undefined> {
   const [{ 'mixed-port': mixedPort = DEFAULT_MIHOMO_PORTS.mixed }, { githubProxy = '' }] =
     await Promise.all([getControledMihomoConfig(), getAppConfig()])
-  const githubUrl =
-    'https://github.com/mihomo-party-org/mihomo-party/releases/latest/download/latest.yml'
-  const res = await tryDownload(buildDownloadUrls(githubUrl, githubProxy), {
+  const res = await tryDownload(buildDownloadUrls(LATEST_MANIFEST_URL, githubProxy), {
     headers: { 'Content-Type': 'application/octet-stream' },
     proxy: updaterProxy(mixedPort),
     responseType: 'text'
   })
+  if (res.status === 404) return undefined
   const latest = parse(res.data as string) as IAppVersion
   // 错误页也能被 YAML 解析成对象（如 `404: Not Found`），不校验会让 compareVersions 崩在 undefined.replace
   if (!latest || typeof latest.version !== 'string') {
@@ -150,7 +155,7 @@ export function downloadAndInstallUpdate(version: string): Promise<void> {
 async function installUpdate(version: string): Promise<void> {
   const [{ 'mixed-port': mixedPort = DEFAULT_MIHOMO_PORTS.mixed }, { githubProxy = '' }] =
     await Promise.all([getControledMihomoConfig(), getAppConfig()])
-  const githubBase = `https://github.com/mihomo-party-org/mihomo-party/releases/download/v${version}/`
+  const githubBase = `${RELEASES_URL}/download/v${version}/`
   const fileMap = {
     'win32-x64': `clash-party-windows-${version}-x64-setup.exe`,
     'win32-ia32': `clash-party-windows-${version}-ia32-setup.exe`,

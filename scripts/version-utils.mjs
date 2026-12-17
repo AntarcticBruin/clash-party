@@ -1,5 +1,8 @@
 import { execSync } from 'child_process'
 import { readFileSync } from 'fs'
+import updateSource from '../src/shared/update-source.json' with { type: 'json' }
+
+export const repositoryUrl = `https://github.com/${updateSource.repository}`
 
 // 获取Git commit hash
 export function getGitCommitHash(short = true) {
@@ -62,11 +65,8 @@ export function getProcessedVersion() {
 
 // 生成下载URL
 export function getDownloadUrl(isDev, version) {
-  if (isDev) {
-    return 'https://github.com/mihomo-party-org/clash-party/releases/download/dev'
-  } else {
-    return `https://github.com/mihomo-party-org/clash-party/releases/download/v${version}`
-  }
+  const tag = isDev ? 'dev' : `v${version}`
+  return `${repositoryUrl}/releases/download/${tag}`
 }
 
 export function generateDownloadLinksMarkdown(downloadUrl, version) {

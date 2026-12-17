@@ -1,3 +1,4 @@
+import { createHash } from 'crypto'
 import path from 'path'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
@@ -76,6 +77,67 @@ afterEach(() => {
   if (platformDescriptor) {
     Object.defineProperty(process, 'platform', platformDescriptor)
   }
+})
+
+describe('application update source', () => {
+  const releases = 'https://github.com/AntarcticBruin/clash-party/releases'
+  const manifest = `${releases}/latest/download/latest.yml`
+  const version = '2.0.6'
+
+  it('checks the fork through the selected GitHub proxy', async () => {
+    h.getAppConfig.mockResolvedValue({ githubProxy: 'https://proxy.example' })
+    h.get.mockResolvedValue({ status: 200, data: `version: ${version}\nchangelog: fixes` })
+
+    await expect(autoUpdater.checkUpdate()).resolves.toEqual({ version, changelog: 'fixes' })
+    expect(h.get.mock.calls.map(([url]) => url)).toEqual([`https://proxy.example/${manifest}`])
+  })
+
+  it('retries proxy 404s and treats a missing GitHub manifest as no update', async () => {
+    h.get.mockResolvedValue({ status: 404, data: 'Not Found' })
+
+    await expect(autoUpdater.checkUpdate()).resolves.toBeUndefined()
+    const urls = h.get.mock.calls.map(([url]) => url as string)
+    expect(urls.length).toBeGreaterThan(1)
+    expect(urls.every((url) => url.endsWith(manifest))).toBe(true)
+    expect(urls.at(-1)).toBe(manifest)
+  })
+
+  it('still reports failed requests to GitHub', async () => {
+    h.getAppConfig.mockResolvedValue({ githubProxy: 'direct' })
+    h.get.mockResolvedValue({ status: 503, data: 'Unavailable' })
+
+    await expect(autoUpdater.checkUpdate()).rejects.toThrow('status 503')
+  })
+
+  it.each(['api', 'checksum'])(
+    'downloads and verifies the fork installer via %s',
+    async (source) => {
+      h.existsSync.mockReturnValue(false)
+      h.getAppConfig.mockResolvedValue({ githubProxy: 'direct' })
+      const file = path.basename(installerPath(version))
+      const url = `${releases}/download/v${version}/${file}`
+      const api = `https://api.github.com/repos/AntarcticBruin/clash-party/releases/tags/v${version}`
+      const data = Buffer.from('test installer')
+      const hash = createHash('sha256').update(data).digest('hex')
+      if (source === 'api') {
+        h.get.mockResolvedValueOnce({
+          status: 200,
+          data: { assets: [{ name: file, digest: `sha256:${hash}` }] }
+        })
+      } else {
+        h.get.mockRejectedValueOnce(new Error('rate limited'))
+        h.get.mockResolvedValueOnce({ status: 200, data: hash })
+      }
+      h.get.mockResolvedValueOnce({ status: 200, data })
+
+      await autoUpdater.downloadAndInstallUpdate(version)
+
+      expect(h.get.mock.calls.map(([address]) => address)).toEqual(
+        source === 'api' ? [api, url] : [api, `${url}.sha256`, url]
+      )
+      expect(h.spawn).toHaveBeenCalledTimes(1)
+    }
+  )
 })
 
 describe('downloadAndInstallUpdate on Windows', () => {

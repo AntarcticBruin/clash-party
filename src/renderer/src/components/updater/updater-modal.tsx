@@ -12,6 +12,7 @@ import ReactMarkdown from 'react-markdown'
 import React, { useState, useEffect } from 'react'
 import { downloadAndInstallUpdate } from '@renderer/utils/ipc'
 import { useTranslation } from 'react-i18next'
+import updateSource from '../../../../shared/update-source.json'
 
 interface Props {
   version: string
@@ -52,7 +53,7 @@ const UpdaterModal: React.FC<Props> = (props) => {
             size="sm"
             className="flex app-nodrag"
             onPress={() => {
-              open(`https://github.com/mihomo-party-org/mihomo-party/releases/tag/v${version}`)
+              open(`https://github.com/${updateSource.repository}/releases/tag/v${version}`)
             }}
           >
             {t('common.updater.goToDownload')}
